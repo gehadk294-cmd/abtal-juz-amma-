@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أبطال جزء عم</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--navy:#24345b;--pink:#ff7da8;--gold:#ffc94a;--mint:#75d9bd;--cream:#fff8e9}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(145deg,#e6f8ff,#fff0f6 55%,#fff7dc);color:var(--navy);min-height:100vh}
+main{max-width:760px;margin:auto;padding:18px}.hero{text-align:center;padding:20px 12px 10px}.hero .emoji{font-size:48px}.hero h1{margin:8px 0;font-size:30px}.hero p{margin:6px;color:#58658a}
+.card{background:#ffffffed;border:2px solid #fff;border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #35436b15}
+h2{font-size:20px;margin:0 0 12px}label{display:block;font-weight:bold;margin:10px 0 6px}input{width:100%;padding:13px;border:2px solid #dce4f4;border-radius:13px;font-size:17px}
+button{border:0;border-radius:15px;padding:13px 16px;font-size:17px;font-weight:bold;cursor:pointer;background:var(--pink);color:#fff;margin:5px}button.secondary{background:#e9efff;color:var(--navy)}button.gold{background:var(--gold);color:#59420b}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}.hidden{display:none!important}.status{background:#f0f5ff;padding:12px;border-radius:13px;margin:10px 0;line-height:1.8}.roomcode{font-size:21px;font-weight:bold;letter-spacing:1px;direction:ltr;display:inline-block;background:#fff3cf;padding:7px 12px;border-radius:10px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player{background:#f2f7ff;border-radius:16px;padding:12px;text-align:center}.player strong{display:block;font-size:17px}.score{font-size:27px;color:#d18a00;font-weight:bold}
+.progress{height:10px;background:#e9edf5;border-radius:20px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:var(--mint);width:0}
+.question{font-size:23px;line-height:1.7;text-align:center;margin:15px 0}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answers button{background:#edf3ff;color:#29375e;border:2px solid #dce5fb;min-height:62px;margin:0}.answers button.chosen{background:#d9f7ed;border-color:#64c9a8}.answers button.correct{background:#d8f7df;border-color:#58bd72}.answers button.wrong{background:#ffe0e8;border-color:#ef819e}
+.feedback{text-align:center;font-size:19px;font-weight:bold;min-height:34px;margin:12px}.tiny{font-size:13px;color:#6d7897;line-height:1.7}.pill{display:inline-block;background:#e9f8f3;padding:5px 10px;border-radius:30px;font-size:13px}
+@media(max-width:440px){.hero h1{font-size:25px}.answers{grid-template-columns:1fr}.card{padding:14px}}
+</style></head>
+<body><main>
+<header class="hero"><div class="emoji">🌙⭐📖</div><h1>أبطال جزء عم</h1><p>مغامرة قرآنية ممتعة… نتعلّم ونتسابق بأدب ومحبة 💛</p></header>
+<section class="card" id="setup">
+<h2>🎮 ابدؤوا اللعب</h2>
+<label>اسمك في اللعبة</label><input id="myName" maxlength="18" placeholder="مثلاً: بطلة القرآن">
+<div class="row"><button id="createBtn">إنشاء غرفة جديدة</button><button class="secondary" id="showJoin">الانضمام لغرفة</button></div>
+<div id="hostBox" class="hidden status">غرفتك جاهزة! ابعتي الكود لصاحبك:<br><span id="myCode" class="roomcode"></span><button class="secondary" id="copyCode">نسخ الكود</button><div id="hostWait" class="tiny">في انتظار اللاعب الثاني… خلي الصفحة مفتوحة.</div></div>
+<div id="joinBox" class="hidden status"><label>كود الغرفة اللي وصلك</label><input id="roomCode" placeholder="الصقي كود الغرفة هنا" dir="ltr"><button id="joinBtn">دخول الغرفة</button></div>
+<div id="connection" class="tiny">اللعب يحتاج اتصال إنترنت على الجهازين. لا تغلقي الصفحة أثناء اللعب.</div>
+</section>
+<section class="card hidden" id="game">
+<div class="row" style="justify-content:space-between;align-items:center"><h2>🏆 لوحة الأبطال</h2><span class="pill" id="roundLabel">السؤال 1</span></div>
+<div class="players"><div class="player"><strong id="name0">اللاعب الأول</strong><div class="score" id="score0">0</div><small>نجمة</small></div><div class="player"><strong id="name1">اللاعب الثاني</strong><div class="score" id="score1">0</div><small>نجمة</small></div></div>
+<div class="progress"><span id="progress"></span></div>
+<div id="waitingStart" class="status">اكتمل الاتصال! المعلمة أو منشئ الغرفة يضغط «ابدأ المسابقة».</div>
+<div id="playArea" class="hidden"><div class="question" id="question"></div><div class="answers" id="answers"></div><div class="feedback" id="feedback"></div></div>
+<div class="row"><button id="startBtn">ابدأ المسابقة 🚀</button><button id="nextBtn" class="gold hidden">السؤال التالي ←</button></div>
+<div id="finish" class="hidden status"></div>
+<p class="tiny">تذكير: نقرأ الآيات باحترام، ولا نستعجل في التلاوة. هذه أسئلة مراجعة نصية وليست بديلاً عن التسميع على المعلمة.</p>
+</section>
+</main>
+<script>
+const QUESTIONS=[
+{q:"ما السورة التي تبدأ بـ «قُلْ هُوَ اللَّهُ أَحَدٌ»؟",a:["الإخلاص","الفلق","الناس","الكوثر"],c:0,why:"أحسنت! هذه بداية سورة الإخلاص."},
+{q:"أكملي: «قُلْ أَعُوذُ بِرَبِّ ...»",a:["الناس","الْفَلَقِ","الْكَوْثَرِ","الْعَصْرِ"],c:1,why:"صحيح! «قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ»."},
+{q:"أي سورة فيها: «أَرَأَيْتَ الَّذِي يُكَذِّبُ بِالدِّينِ»؟",a:["الماعون","الفيل","قريش","المسد"],c:0,why:"رائع! الآية من سورة الماعون."},
+{q:"ما السورة التي ذُكر فيها الفيل؟",a:["الهمزة","الفيل","العاديات","التكاثر"],c:1,why:"أحسنت! إنها سورة الفيل."},
+{q:"أكملي: «إِنَّا أَعْطَيْنَاكَ ...»",a:["الْفَوْزَ","الْكَوْثَرَ","النَّعِيمَ","الْفَجْرَ"],c:1,why:"ممتاز! «إِنَّا أَعْطَيْنَاكَ الْكَوْثَرَ»."},
+{q:"ما السورة التي تنتهي بـ «مِنَ الْجِنَّةِ وَالنَّاسِ»؟",a:["الفلق","الإخلاص","الناس","النصر"],c:2,why:"صحيح! هذه خاتمة سورة الناس."},
+{q:"في أي سورة: «وَالْعَصْرِ»؟",a:["العصر","الضحى","الليل","الشرح"],c:0,why:"أحسنت! إنها سورة العصر."},
+{q:"ما السورة التي تبدأ بـ «تَبَّتْ يَدَا أَبِي لَهَبٍ»؟",a:["قريش","المسد","الماعون","الفيل"],c:1,why:"رائع! هذه بداية سورة المسد."},
+{q:"أكملي: «فَصَلِّ لِرَبِّكَ ...»",a:["وَاسْجُدْ","وَانْحَرْ","وَاسْتَغْفِرْ","وَاصْبِرْ"],c:1,why:"صحيح! «فَصَلِّ لِرَبِّكَ وَانْحَرْ»."},
+{q:"أي سورة تبدأ بـ «وَالضُّحَى»؟",a:["الليل","الشمس","الضحى","الشرح"],c:2,why:"أحسنت! إنها سورة الضحى."}
+];
+let peer=null,conn=null,isHost=false,myIndex=0,players=[null,null],scores=[0,0],answered=[false,false],qIndex=-1,started=false,finished=false;
+const $=id=>document.getElementById(id);
+function say(msg){$("connection").textContent=msg}
+function safeName(){return $("myName").value.trim().slice(0,18)||"بطل القرآن"}
+function showGame(){ $("setup").classList.add("hidden");$("game").classList.remove("hidden");$("startBtn").classList.toggle("hidden",!isHost);renderScores(); }
+function renderScores(){for(let i=0;i<2;i++){ $("name"+i).textContent=players[i]||"في انتظار اللاعب…";$("score"+i).textContent=scores[i];}}
+function send(data){if(conn&&conn.open)conn.send(data)}
+function broadcast(data){if(isHost){send(data)}}
+function makePeer(){return new Peer()}
+$("showJoin").onclick=()=>{$("joinBox").classList.remove("hidden");$("hostBox").classList.add("hidden")};
+$("createBtn").onclick=()=>{
+ if(!window.Peer){say("تعذر تحميل خدمة الاتصال. تأكدي من الإنترنت ثم أعيدي تحميل الصفحة.");return}
+ isHost=true;myIndex=0;players[0]=safeName();$("createBtn").disabled=true;$("showJoin").disabled=true;say("بنجهز الغرفة…");
+ peer=makePeer();peer.on("open",id=>{$("hostBox").classList.remove("hidden");$("myCode").textContent=id;say("الغرفة جاهزة. ابعتي الكود للاعب الثاني.");});
+ peer.on("connection",c=>{if(conn){c.close();return}conn=c;conn.on("open",()=>{});conn.on("data",handleHostData);conn.on("close",()=>say("انقطع اتصال اللاعب الثاني."));});
+ peer.on("error",e=>say("مشكلة في الاتصال: "+e.type+". جرّبي تحديث الصفحة."));
+};
+$("copyCode").onclick=()=>{navigator.clipboard?.writeText($("myCode").textContent).then(()=>$("copyCode").textContent="تم النسخ ✓").catch(()=>say("حددي الكود وانسخيه يدويًا."));};
+$("joinBtn").onclick=()=>{
+ const code=$("roomCode").value.trim();if(!code){say("اكتبي كود الغرفة أولاً.");return}
+ isHost=false;myIndex=1;players[1]=safeName();$("joinBtn").disabled=true;$("createBtn").disabled=true;say("بنتصل بالغرفة…");
+ peer=makePeer();peer.on("open",()=>{conn=peer.connect(code,{reliable:true});conn.on("open",()=>{send({type:"join",name:players[1]});showGame();$("waitingStart").classList.remove("hidden");say("اتصلتي بالغرفة بنجاح!");});conn.on("data",handleGuestData);conn.on("error",()=>say("تعذر الاتصال. راجعي الكود وحاولي مرة أخرى."));conn.on("close",()=>say("انقطع الاتصال بالغرفة."));});
+ peer.on("error",e=>say("تعذر الاتصال: "+e.type));
+};
+function handleHostData(d){
+ if(!d||!d.type)return;
+ if(d.type==="join"&&!players[1]){players[1]=String(d.name||"اللاعب الثاني").slice(0,18);showGame();$("hostWait").textContent="اللاعب الثاني دخل الغرفة!";send({type:"sync",players,scores,started,qIndex,answered});}
+ if(d.type==="answer")recordAnswer(1,d.choice);
+}
+function handleGuestData(d){
+ if(!d||!d.type)return;
+ if(d.type==="sync"){players=d.players;scores=d.scores;started=d.started;qIndex=d.qIndex;answered=d.answered;showGame();if(started&&qIndex>=0)displayQuestion();if(finished)showFinish();}
+ if(d.type==="start"){players=d.players;scores=d.scores;started=true;qIndex=0;answered=[false,false];showGame();displayQuestion();}
+ if(d.type==="question"){qIndex=d.qIndex;answered=d.answered;displayQuestion();}
+ if(d.type==="score"){scores=d.scores;answered=d.answered;renderScores();updateProgress();if(answered.every(Boolean)){$("feedback").textContent="أحسنتم! استعدوا للسؤال التالي 🌟";}}
+ if(d.type==="finish"){scores=d.scores;finished=true;renderScores();showFinish();}
+}
+function sendQuestion(){broadcast({type:"question",qIndex,answered});}
+$("startBtn").onclick=()=>{
+ if(!isHost)return;if(!players[1]){alert("استني لحد ما اللاعب الثاني يدخل الغرفة 😊");return}
+ started=true;qIndex=0;answered=[false,false];showGame();$("waitingStart").classList.add("hidden");displayQuestion();broadcast({type:"start",players,scores});
+};
+function displayQuestion(){
+ if(qIndex<0||qIndex>=QUESTIONS.length)return;
+ const q=QUESTIONS[qIndex];$("waitingStart").classList.add("hidden");$("playArea").classList.remove("hidden");$("finish").classList.add("hidden");$("roundLabel").textContent="السؤال "+(qIndex+1)+" من "+QUESTIONS.length;$("question").textContent=q.q;$("feedback").textContent="";
+ $("answers").innerHTML="";
+ q.a.forEach((a,i)=>{const b=document.createElement("button");b.textContent=a;b.disabled=answered[myIndex];if(answered[myIndex]&&i===q.c)b.classList.add("correct");b.onclick=()=>choose(i);$("answers").appendChild(b)});
+ updateProgress();
+}
+function choose(i){if(answered[myIndex]||!started)return;if(isHost)recordAnswer(0,i);else send({type:"answer",choice:i});answered[myIndex]=true;const q=QUESTIONS[qIndex];[...$("answers").children].forEach((b,n)=>{b.disabled=true;if(n===q.c)b.classList.add("correct");if(n===i&&i!==q.c)b.classList.add("wrong")});$("feedback").textContent=i===q.c?"إجابة صحيحة! ⭐ "+q.why:"محاولة جميلة! 💛 الإجابة الصحيحة: "+q.a[q.c];}
+function recordAnswer(index,choice){if(answered[index]||qIndex<0)return;answered[index]=true;if(choice===QUESTIONS[qIndex].c)scores[index]+=10;renderScores();updateProgress();broadcast({type:"score",scores,answered});if(answered.every(Boolean)){$("feedback").textContent="أحسنتم! استعدوا للسؤال التالي 🌟";}}
+$("nextBtn").onclick=()=>{if(!isHost||!answered.every(Boolean))return;qIndex++;if(qIndex>=QUESTIONS.length){finished=true;broadcast({type:"finish",scores});showFinish();return}answered=[false,false];displayQuestion();broadcast({type:"question",qIndex,answered});};
+function updateProgress(){$("progress").style.width=(Math.max(0,qIndex+1)/QUESTIONS.length*100)+"%";$("nextBtn").classList.toggle("hidden",!(isHost&&started&&answered.every(Boolean)&&!finished));$("startBtn").classList.add("hidden");}
+function showFinish(){ $("playArea").classList.add("hidden");$("nextBtn").classList.add("hidden");$("finish").classList.remove("hidden");$("finish").innerHTML="🎉 انتهت المسابقة!<br>"+players[0]+" : "+scores[0]+" نقطة<br>"+players[1]+" : "+scores[1]+" نقطة<br><strong>"+(scores[0]===scores[1]?"تعادل رائع! أنتما بطلان! 🏅":(scores[0]>scores[1]?players[0]:players[1])+" هو بطل المسابقة! 🏆")+"</strong>";}
+</script></body></html>
