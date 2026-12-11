@@ -1,1 +1,0 @@
-# abtal-juz-amma-
